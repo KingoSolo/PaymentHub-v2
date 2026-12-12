@@ -7,8 +7,7 @@ namespace PaymentHub.Tests;
 // Starts one real PostgreSQL 17 container for all database tests and applies the migrations once.
 public class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
-        .WithImage("postgres:17-alpine")
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine")
         .Build();
 
     public string ConnectionString { get; private set; } = string.Empty;

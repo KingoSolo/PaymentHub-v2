@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using PaymentHub.Domain.Entities;
 using System;
 using System.Data;
 using System.Threading;
@@ -9,6 +10,9 @@ namespace PaymentHub.Persistence
 {
     public interface IApplicationDbContext
     {
+        DbSet<PaymentBatch> PaymentBatches { get; }
+        DbSet<Payment> Payments { get; }
+        DbSet<OutboxMessage> OutboxMessages { get; }
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
         DatabaseFacade Database { get; }
         Task ExecuteTransactionalAsync(Func<Task> action, IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, CancellationToken cancellationToken = default);

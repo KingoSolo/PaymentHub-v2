@@ -1,0 +1,92 @@
+using PaymentHub.Domain.Common;
+using PaymentHub.Domain.Constant;
+using PaymentHub.Domain.Entities.Base;
+using PaymentHub.Domain.Enum;
+using PaymentHub.Domain.Exceptions;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace PaymentHub.Domain.Entities
+{
+    public class PaymentBatch : EntityBase
+    {
+        private readonly List<Payment> _payments = new();
+
+        // EF Core uses this constructor to load rows. Application code uses Create.
+        private PaymentBatch()
+        {
+        }
+
+        public BatchStatus Status { get; private set; }
+        public DateTime? UpdatedAt { get; private set; }
+        public IReadOnlyCollection<Payment> Payments => _payments;
+
+        public override void SetNewId()
+        {
+            Id = $"BAT_{CoreHelpers.CreateUlid(DateTimeOffset.UtcNow)}";
+        }
+
+        public static PaymentBatch Create(IEnumerable<Payment> payments)
+        {
+            var list = payments?.ToList() ?? throw new DomainException("A batch needs payments.");
+
+            if (list.Count == 0)
+            {
+                throw new DomainException("A batch must contain at least one payment.");
+            }
+
+            if (list.Count > PaymentRules.MaxPaymentsPerBatch)
+            {
+                throw new DomainException($"A batch can contain at most {PaymentRules.MaxPaymentsPerBatch} payments.");
+            }
+
+            if (list.Select(p => p.IdempotencyKey).Distinct().Count() != list.Count)
+            {
+                throw new DomainException("Idempotency keys must be unique within a batch.");
+            }
+
+            var batch = new PaymentBatch { Status = BatchStatus.Pending };
+            batch.SetNewId();
+
+            foreach (var payment in list)
+            {
+                payment.AttachTo(batch.Id);
+                batch._payments.Add(payment);
+            }
+
+            return batch;
+        }
+
+        // Works out the batch status from its payments. Call after any payment changes state.
+        public void RecalculateStatus()
+        {
+            var statuses = _payments.Select(p => p.Status).ToList();
+
+            if (statuses.All(s => s == PaymentStatus.Pending))
+            {
+                Status = BatchStatus.Pending;
+            }
+            else if (statuses.All(s => s == PaymentStatus.Completed))
+            {
+                Status = BatchStatus.Completed;
+            }
+            else if (statuses.All(s => s == PaymentStatus.Failed))
+            {
+                Status = BatchStatus.Failed;
+            }
+            else if (statuses.All(s => s == PaymentStatus.Completed || s == PaymentStatus.Failed))
+            {
+                // Every payment is finished, and there is a mix of results.
+                Status = BatchStatus.PartiallyFailed;
+            }
+            else
+            {
+                // Some payments are still open and at least one has started or finished.
+                Status = BatchStatus.Processing;
+            }
+
+            UpdatedAt = DateTime.UtcNow;
+        }
+    }
+}

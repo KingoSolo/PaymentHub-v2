@@ -1,3 +1,4 @@
+using PaymentHub.Domain.Entities;
 using PaymentHub.Domain.Entities.Base;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -16,11 +17,18 @@ namespace PaymentHub.Persistence
         {
         }
 
+        public DbSet<PaymentBatch> PaymentBatches => Set<PaymentBatch>();
+        public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.HasDefaultSchema("payment_hub");
+
+            // Picks up every IEntityTypeConfiguration in this assembly (the Configurations folder).
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
             // Every DateTime is stored as timestamp with time zone. Values must be UTC (DECISIONS D11).
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
