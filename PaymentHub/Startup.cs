@@ -20,21 +20,11 @@ namespace PaymentHub
 
         public void ConfigureServices(IServiceCollection services)
         {
-            services.AddTransientServices();
-
             services.AddScopedServices();
 
             services.AddSingletonServices();
 
             services.AddDatabaseContext(Configuration, configRoot);
-
-            services.AddRepositoryServices();
-
-            services.AddJwtIdentityService(Configuration);
-
-            services.AddBasicIdentityService();
-
-            services.AddCustomAutoMapper();
 
             services.AddInMemoryCache();
 
@@ -51,8 +41,6 @@ namespace PaymentHub
         {
             if (env.IsDevelopment())
             {
-                app.ConfigureDbContext();
-
                 app.ConfigureSwagger();
             }
 
@@ -63,10 +51,6 @@ namespace PaymentHub
             log.AddSerilog();
 
             app.UseRouting();
-
-            app.UseAuthentication();
-
-            app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>
             {

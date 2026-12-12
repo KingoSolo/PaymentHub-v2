@@ -15,7 +15,7 @@ steps:
 - task: UseDotNet@2
   inputs:
     packageType: 'sdk'
-    version: '7.x'
+    version: '10.x'
 
 - task: DotNetCoreCLI@2
   inputs:
@@ -38,5 +38,5 @@ steps:
 - task: PublishPipelineArtifact@1
   inputs:
     targetPath: '$(Build.ArtifactStagingDirectory)' 
-    artifactName: 'AutoXperienceBackend'
+    artifactName: 'PaymentHub'
 

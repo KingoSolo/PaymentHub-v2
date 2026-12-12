@@ -1,10 +1,17 @@
+using PaymentHub.Infrastructure.Extension;
+
 namespace PaymentHub
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
-            CreateHostBuilder(args).Build().Run();
+            var host = CreateHostBuilder(args).Build();
+
+            // Apply pending migrations before the server starts. If this throws, the process exits.
+            await host.Services.MigrateDatabaseAsync();
+
+            await host.RunAsync();
         }
 
         public static IHostBuilder CreateHostBuilder(string[] args) =>

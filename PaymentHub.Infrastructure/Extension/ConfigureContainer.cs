@@ -1,12 +1,12 @@
 ﻿using PaymentHub.Domain.Settings;
-using PaymentHub.Infrastructure.Filters;
 using PaymentHub.Infrastructure.Middleware;
 using PaymentHub.Persistence;
-using Hangfire;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System;
+using System.Threading.Tasks;
 
 namespace PaymentHub.Infrastructure.Extension
 {
@@ -40,23 +40,11 @@ namespace PaymentHub.Infrastructure.Extension
                  .AllowAnyMethod());
         }
 
-        public async static void ConfigureDbContext(this IApplicationBuilder app)
+        public static async Task MigrateDatabaseAsync(this IServiceProvider services)
         {
-            using (var serviceScope = app.ApplicationServices.GetRequiredService<IServiceScopeFactory>().CreateScope())
-            {
-                var context = serviceScope.ServiceProvider.GetService<ApplicationDbContext>();
-                await context.Database.MigrateAsync();
-            }
-        }
-
-        public static void ConfigureHangfire(this IApplicationBuilder app)
-        {
-            app.UseHangfireDashboard("/hangfire", new DashboardOptions()
-            {
-                DashboardTitle = "PaymentHub Admin - Hangfire",
-                Authorization = new[] { new HangfireAuthFilter() },
-                IgnoreAntiforgeryToken = true
-            });
+            using var scope = services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await context.Database.MigrateAsync();
         }
     }
 }

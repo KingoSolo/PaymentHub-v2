@@ -1,25 +1,25 @@
 #See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
 
-FROM mcr.microsoft.com/dotnet/aspnet:7.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 80
 
-FROM mcr.microsoft.com/dotnet/sdk:7.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY ["TemplateTest/TemplateTest.csproj", "TemplateTest/"]
-COPY ["TemplateTest.Infrastructure/TemplateTest.Infrastructure.csproj", "TemplateTest.Infrastructure/"]
-COPY ["TemplateTest.Core/TemplateTest.Core.csproj", "TemplateTest.Core/"]
-COPY ["TemplateTest.Persistence/TemplateTest.Persistence.csproj", "TemplateTest.Persistence/"]
-COPY ["TemplateTest.Domain/TemplateTest.Domain.csproj", "TemplateTest.Domain/"]
-RUN dotnet restore "TemplateTest/TemplateTest.csproj"
+COPY ["PaymentHub/PaymentHub.csproj", "PaymentHub/"]
+COPY ["PaymentHub.Infrastructure/PaymentHub.Infrastructure.csproj", "PaymentHub.Infrastructure/"]
+COPY ["PaymentHub.Core/PaymentHub.Core.csproj", "PaymentHub.Core/"]
+COPY ["PaymentHub.Persistence/PaymentHub.Persistence.csproj", "PaymentHub.Persistence/"]
+COPY ["PaymentHub.Domain/PaymentHub.Domain.csproj", "PaymentHub.Domain/"]
+RUN dotnet restore "PaymentHub/PaymentHub.csproj"
 COPY . .
-WORKDIR "/src/TemplateTest"
-RUN dotnet build "TemplateTest.csproj" -c Release -o /app/build
+WORKDIR "/src/PaymentHub"
+RUN dotnet build "PaymentHub.csproj" -c Release -o /app/build
 
 FROM build AS publish
-RUN dotnet publish "TemplateTest.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "PaymentHub.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "TemplateTest.dll"]
+ENTRYPOINT ["dotnet", "PaymentHub.dll"]

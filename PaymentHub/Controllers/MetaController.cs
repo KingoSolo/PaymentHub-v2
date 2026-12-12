@@ -1,5 +1,4 @@
-﻿using PaymentHub.Core.Attributes;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
 namespace PaymentHub.Controllers
@@ -18,7 +17,6 @@ namespace PaymentHub.Controllers
         }
 
         [HttpGet("/health")]
-        [BasicAuthorization]
         public ActionResult<string> Health()
         {
             return Ok("Ok");

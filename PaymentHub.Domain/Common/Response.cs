@@ -50,10 +50,6 @@ namespace PaymentHub.Domain.Common
         public string Message { get; set; }
         [JsonProperty("data")]
         public T Data { get; set; }
-        [JsonProperty("pageMeta")]
-#nullable enable
-        public PageMeta? PageMeta { get; set; }
-#nullable disable
         [JsonProperty("errors")]
         public IEnumerable<string> Errors { get; set; }
     }
