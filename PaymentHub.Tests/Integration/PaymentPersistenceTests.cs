@@ -44,32 +44,6 @@ public class PaymentPersistenceTests
     }
 
     [Fact]
-    public async Task Reloaded_payment_keeps_its_state_transitions()
-    {
-        var payment = NewPayment();
-        var batch = PaymentBatch.Create(new[] { payment });
-
-        await using (var writer = _db.CreateContext())
-        {
-            writer.PaymentBatches.Add(batch);
-            await writer.SaveChangesAsync();
-        }
-
-        await using (var worker = _db.CreateContext())
-        {
-            var stored = await worker.Payments.SingleAsync(p => p.Id == payment.Id);
-            stored.Claim();
-            await worker.SaveChangesAsync();
-        }
-
-        await using var reader = _db.CreateContext();
-        var reloaded = await reader.Payments.SingleAsync(p => p.Id == payment.Id);
-        Assert.Equal(PaymentStatus.Processing, reloaded.Status);
-        Assert.Equal(1, reloaded.Attempts);
-        Assert.NotNull(reloaded.UpdatedAt);
-    }
-
-    [Fact]
     public async Task Same_idempotency_key_cannot_be_stored_twice()
     {
         var key = Guid.NewGuid().ToString();

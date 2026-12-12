@@ -1,5 +1,6 @@
 ﻿using PaymentHub.Core.Exceptions;
 using PaymentHub.Domain.Common;
+using PaymentHub.Domain.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
@@ -33,6 +34,9 @@ namespace PaymentHub.Infrastructure.Middleware
                     case ApiException ex:
                         await HandleApiExceptionAsync(context, ex);
                         break;
+                    case DomainException ex:
+                        await HandleDomainExceptionAsync(context, ex);
+                        break;
                     case Exception ex:
                         await HandleExceptionAsync(context, ex, _logger);
                         break;
@@ -40,6 +44,15 @@ namespace PaymentHub.Infrastructure.Middleware
                         break;
                 }
             }
+        }
+
+        // A broken business rule is the caller's mistake, so it is a 400, not a 500.
+        private static async Task HandleDomainExceptionAsync(HttpContext context, DomainException ex)
+        {
+            var result = JsonConvert.SerializeObject(new Response<string>(ex.Message, (int)HttpStatusCode.BadRequest));
+            context.Response.ContentType = "application/json";
+            context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+            await context.Response.WriteAsync(result);
         }
 
         private static async Task HandleApiExceptionAsync(HttpContext context, ApiException ex)

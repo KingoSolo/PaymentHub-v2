@@ -1,4 +1,5 @@
 ﻿using PaymentHub.Core.Cache;
+using PaymentHub.Core.Services;
 using PaymentHub.Core.Storage;
 using PaymentHub.Domain.Entities;
 using PaymentHub.Domain.Settings;
@@ -47,6 +48,7 @@ namespace PaymentHub.Infrastructure.Extension
         public static void AddScopedServices(this IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<IApplicationDbContext>(provider => provider.GetService<ApplicationDbContext>());
+            serviceCollection.AddScoped<IPaymentBatchService, PaymentBatchService>();
         }
 
         public static void AddCustomOptions(this IServiceCollection serviceCollection)

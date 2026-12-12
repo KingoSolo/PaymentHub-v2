@@ -1,4 +1,4 @@
-using PaymentHub.Infrastructure.Extension;
+﻿using PaymentHub.Infrastructure.Extension;
 
 namespace PaymentHub
 {
@@ -16,6 +16,9 @@ namespace PaymentHub
 
         public static IHostBuilder CreateHostBuilder(string[] args) =>
             Host.CreateDefaultBuilder(args)
+                // Load user secrets in every environment. By default they only load in Development,
+                // so running without the Development setting silently ignored the database password.
+                .ConfigureAppConfiguration(config => config.AddUserSecrets<Program>(optional: true))
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
                     webBuilder.UseStartup<Startup>();
