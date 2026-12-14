@@ -14,6 +14,7 @@ namespace PaymentHub.Domain.Entities
         }
 
         public string PaymentId { get; private set; }
+        public string BatchId { get; private set; }
         public string Type { get; private set; }
         public string Payload { get; private set; }
         public DateTime? PublishedAt { get; private set; }
@@ -23,13 +24,14 @@ namespace PaymentHub.Domain.Entities
             Id = $"OUT_{CoreHelpers.CreateUlid(DateTimeOffset.UtcNow)}";
         }
 
-        public static OutboxMessage Create(string paymentId, string type, string payload)
+        public static OutboxMessage Create(string paymentId, string batchId, string type, string payload)
         {
             if (string.IsNullOrWhiteSpace(paymentId)) throw new DomainException("Outbox message needs a payment id.");
+            if (string.IsNullOrWhiteSpace(batchId)) throw new DomainException("Outbox message needs a batch id.");
             if (string.IsNullOrWhiteSpace(type)) throw new DomainException("Outbox message needs a type.");
             if (string.IsNullOrWhiteSpace(payload)) throw new DomainException("Outbox message needs a payload.");
 
-            var message = new OutboxMessage { PaymentId = paymentId, Type = type, Payload = payload };
+            var message = new OutboxMessage { PaymentId = paymentId, BatchId = batchId, Type = type, Payload = payload };
             message.SetNewId();
             return message;
         }

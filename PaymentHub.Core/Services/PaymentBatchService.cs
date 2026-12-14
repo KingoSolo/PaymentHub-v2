@@ -46,7 +46,7 @@ namespace PaymentHub.Core.Services
             _db.PaymentBatches.Add(candidate);
             foreach (var payment in candidate.Payments)
             {
-                _db.OutboxMessages.Add(OutboxMessage.Create(payment.Id, "PaymentSubmitted", JsonSerializer.Serialize(new
+                _db.OutboxMessages.Add(OutboxMessage.Create(payment.Id, candidate.Id, "PaymentSubmitted", JsonSerializer.Serialize(new
                 {
                     batchId = candidate.Id,
                     paymentId = payment.Id,

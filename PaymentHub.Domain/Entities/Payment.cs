@@ -26,7 +26,7 @@ namespace PaymentHub.Domain.Entities
         public string BankReference { get; private set; }
         public DateTime? UpdatedAt { get; private set; }
 
-        public bool IsFinished => Status == PaymentStatus.Completed || Status == PaymentStatus.Failed;
+        public bool IsFinished => Status == PaymentStatus.Successful || Status == PaymentStatus.Failed;
 
         public override void SetNewId()
         {
@@ -90,8 +90,8 @@ namespace PaymentHub.Domain.Entities
             Touch();
         }
 
-        // Processing -> Completed. The bank accepted the payment.
-        public void Complete(string bankReference)
+        // Processing -> Successful. The bank accepted the payment.
+        public void MarkSuccessful(string bankReference)
         {
             RequireStatus(PaymentStatus.Processing, "complete");
             if (string.IsNullOrWhiteSpace(bankReference))
@@ -99,7 +99,7 @@ namespace PaymentHub.Domain.Entities
                 throw new DomainException("A completed payment needs the bank's reference.");
             }
 
-            Status = PaymentStatus.Completed;
+            Status = PaymentStatus.Successful;
             BankReference = bankReference;
             LastError = null;
             Touch();

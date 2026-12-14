@@ -15,6 +15,7 @@ namespace PaymentHub.Persistence.Configurations
             builder.Property(o => o.PublishedAt).HasColumnName("published_at");
 
             builder.Property(o => o.PaymentId).HasColumnName("payment_id").HasMaxLength(40).IsRequired();
+            builder.Property(o => o.BatchId).HasColumnName("batch_id").HasMaxLength(40).IsRequired();
             builder.Property(o => o.Type).HasColumnName("type").HasMaxLength(64).IsRequired();
 
             // jsonb: PostgreSQL stores and indexes the JSON text in binary form.

@@ -56,9 +56,9 @@ public class PaymentRulesTests
         var payment = Payment.Create(Guid.NewGuid().ToString(), 10m, "USD", "ACC");
         payment.Claim();
 
-        payment.Complete("BANK-123");
+        payment.MarkSuccessful("BANK-123");
 
-        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        Assert.Equal(PaymentStatus.Successful, payment.Status);
         Assert.Equal("BANK-123", payment.BankReference);
         Assert.Throws<DomainException>(() => payment.Claim());   // a finished payment cannot be claimed again
     }
@@ -84,7 +84,7 @@ public class PaymentRulesTests
             Payment.Create(Guid.NewGuid().ToString(), 5m, "EUR", "ACC"),
         };
         var batch = PaymentBatch.Create(payments);
-        payments[0].Claim(); payments[0].Complete("REF");
+        payments[0].Claim(); payments[0].MarkSuccessful("REF");
         payments[1].Claim(); payments[1].FailPermanently("rejected");
 
         batch.RecalculateStatus();

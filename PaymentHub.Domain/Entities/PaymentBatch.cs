@@ -67,15 +67,15 @@ namespace PaymentHub.Domain.Entities
             {
                 Status = BatchStatus.Pending;
             }
-            else if (statuses.All(s => s == PaymentStatus.Completed))
+            else if (statuses.All(s => s == PaymentStatus.Successful))
             {
-                Status = BatchStatus.Completed;
+                Status = BatchStatus.Successful;
             }
             else if (statuses.All(s => s == PaymentStatus.Failed))
             {
                 Status = BatchStatus.Failed;
             }
-            else if (statuses.All(s => s == PaymentStatus.Completed || s == PaymentStatus.Failed))
+            else if (statuses.All(s => s == PaymentStatus.Successful || s == PaymentStatus.Failed))
             {
                 // Every payment is finished, and there is a mix of results.
                 Status = BatchStatus.PartiallyFailed;

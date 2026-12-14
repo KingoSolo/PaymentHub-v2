@@ -26,6 +26,8 @@ namespace PaymentHub
 
             services.AddDatabaseContext(Configuration, configRoot);
 
+            services.AddMessaging(Configuration);
+
             services.AddInMemoryCache();
 
             services.AddSwaggerOpenAPI();

@@ -25,6 +25,8 @@ public class PaymentHubApiFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DBConnectionString"] = _connectionString,
+                // No publisher in HTTP tests, so they never send messages to a real broker.
+                ["RabbitMq:PublisherEnabled"] = "false",
             });
         });
     }

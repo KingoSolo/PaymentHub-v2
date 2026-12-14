@@ -19,7 +19,7 @@ public class PaymentPersistenceTests
     {
         var payments = new[] { NewPayment(), NewPayment(), NewPayment() };
         var batch = PaymentBatch.Create(payments);
-        var outbox = OutboxMessage.Create(payments[0].Id, "PaymentSubmitted", "{\"amount\":25.00}");
+        var outbox = OutboxMessage.Create(payments[0].Id, batch.Id, "PaymentSubmitted", "{\"amount\":25.00}");
 
         await using (var writer = _db.CreateContext())
         {
@@ -72,7 +72,7 @@ public class PaymentPersistenceTests
             context.ExecuteTransactionalAsync(async () =>
             {
                 context.PaymentBatches.Add(batch);
-                context.OutboxMessages.Add(OutboxMessage.Create(payment.Id, "PaymentSubmitted", "{}"));
+                context.OutboxMessages.Add(OutboxMessage.Create(payment.Id, batch.Id, "PaymentSubmitted", "{}"));
                 await context.SaveChangesAsync();
 
                 throw new InvalidOperationException("simulated failure after writes");

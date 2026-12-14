@@ -5,7 +5,7 @@ namespace PaymentHub.Domain.Enum
     {
         Pending = 1,
         Processing = 2,
-        Completed = 3,
+        Successful = 3,
         Failed = 4,
         PartiallyFailed = 5,
     }
