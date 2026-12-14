@@ -28,6 +28,8 @@ namespace PaymentHub
 
             services.AddMessaging(Configuration);
 
+            services.AddBankClient(Configuration);
+
             services.AddInMemoryCache();
 
             services.AddSwaggerOpenAPI();

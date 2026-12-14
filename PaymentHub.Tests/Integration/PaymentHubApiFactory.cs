@@ -27,6 +27,7 @@ public class PaymentHubApiFactory : WebApplicationFactory<Program>
                 ["ConnectionStrings:DBConnectionString"] = _connectionString,
                 // No publisher in HTTP tests, so they never send messages to a real broker.
                 ["RabbitMq:PublisherEnabled"] = "false",
+                ["RabbitMq:ConsumerEnabled"] = "false",
             });
         });
     }

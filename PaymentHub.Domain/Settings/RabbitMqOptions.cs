@@ -12,5 +12,8 @@ namespace PaymentHub.Domain.Settings
 
         // Set to false to keep the publisher from starting (used by HTTP tests).
         public bool PublisherEnabled { get; set; } = true;
+
+        // Set to false to keep the consumer from starting (used by HTTP tests).
+        public bool ConsumerEnabled { get; set; } = true;
     }
 }

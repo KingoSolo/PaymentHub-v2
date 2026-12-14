@@ -26,6 +26,7 @@
     <ProjectReference Include="..\PaymentHub.Persistence\PaymentHub.Persistence.csproj" />
     <ProjectReference Include="..\PaymentHub\PaymentHub.csproj" />
     <ProjectReference Include="..\PaymentHub.Infrastructure\PaymentHub.Infrastructure.csproj" />
+    <ProjectReference Include="..\PaymentHub.MockBank\PaymentHub.MockBank.csproj" />
   </ItemGroup>
 
 </Project>
