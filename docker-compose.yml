@@ -1,0 +1,43 @@
+name: paymenthub
+
+# Infrastructure only: PostgreSQL and RabbitMQ.
+# PaymentHub and PaymentHub.MockBank run on the host (dotnet run), as before.
+#
+# Passwords come from the environment or a local .env file. Never put real
+# values in this file. The variable names are:
+#   POSTGRES_PASSWORD, RABBITMQ_USER, RABBITMQ_PASSWORD
+# POSTGRES_USER and POSTGRES_DB are optional and default to paymenthub_user and paymenthub.
+
+services:
+
+  db:
+    image: postgres:17
+    container_name: paymenthub-db
+    restart: always
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /tmp:size=128M
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paymenthub_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-paymenthub}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: paymenthub-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
