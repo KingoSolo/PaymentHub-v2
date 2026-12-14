@@ -123,11 +123,8 @@ namespace PaymentHub.Infrastructure.Messaging
 
                 switch (result.Outcome)
                 {
-                    case ProcessOutcome.RetryLater:
-                        // Rejected without requeue: RabbitMQ moves it to the retry queue, which returns it after 5 seconds.
-                        await channel.BasicRejectAsync(delivery.DeliveryTag, requeue: false, stoppingToken);
-                        break;
-
+                    // RetryLater needs no special case: the retry was written to the outbox in the same
+                    // transaction as the state change, so the original message can be acknowledged.
                     case ProcessOutcome.NotFound:
                         await DeadLetterAsync(channel, delivery, stoppingToken);
                         break;

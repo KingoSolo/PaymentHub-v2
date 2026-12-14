@@ -11,12 +11,16 @@ namespace PaymentHub.Infrastructure.Extension
         public static void AddMessaging(this IServiceCollection services, IConfiguration configuration)
         {
             services.Configure<RabbitMqOptions>(configuration.GetSection("RabbitMq"));
+            services.Configure<RecoveryOptions>(configuration.GetSection("Recovery"));
             services.AddSingleton<OutboxPublisher>();
             services.AddHostedService<OutboxPublisherService>();
 
             // Scoped: each message gets its own DbContext, as each request does.
             services.AddScoped<PaymentProcessor>();
             services.AddHostedService<PaymentConsumerService>();
+
+            services.AddScoped<StalePaymentRecovery>();
+            services.AddHostedService<PaymentRecoveryService>();
         }
     }
 }

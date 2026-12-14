@@ -105,6 +105,13 @@ namespace PaymentHub.Domain.Entities
             Touch();
         }
 
+        // Keeps a Processing payment from looking stale. Recovery calls this before it re-sends to the bank.
+        public void RenewLease()
+        {
+            RequireStatus(PaymentStatus.Processing, "renew the lease on");
+            Touch();
+        }
+
         // Processing -> Failed. The bank rejected the payment and retrying cannot help.
         public void FailPermanently(string error)
         {

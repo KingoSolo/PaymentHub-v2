@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PaymentHub.Infrastructure.Processing;
 using PaymentHub.Persistence;
 using RabbitMQ.Client;
 using System.Linq;
@@ -34,11 +35,16 @@ namespace PaymentHub.Infrastructure.Messaging
                     ContentType = "application/json",
                 };
 
+                // A retry goes through the retry queue, which waits 5 seconds before returning it.
+                var (exchange, routingKey) = message.Type == PaymentProcessor.RetryMessageType
+                    ? (RabbitMqTopology.RetryExchange, RabbitMqTopology.RetryRoutingKey)
+                    : (RabbitMqTopology.PaymentsExchange, RabbitMqTopology.SubmittedRoutingKey);
+
                 // mandatory: true makes RabbitMQ refuse a message that no queue can receive, instead of dropping it.
                 // The confirm arrives only after RabbitMQ has taken responsibility for the message.
                 await channel.BasicPublishAsync(
-                    RabbitMqTopology.PaymentsExchange,
-                    RabbitMqTopology.SubmittedRoutingKey,
+                    exchange,
+                    routingKey,
                     mandatory: true,
                     basicProperties: properties,
                     body: Encoding.UTF8.GetBytes(message.Payload),
