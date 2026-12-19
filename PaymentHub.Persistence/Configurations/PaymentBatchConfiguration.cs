@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PaymentHub.Domain.Entities;
-using PaymentHub.Domain.Enum;
 
 namespace PaymentHub.Persistence.Configurations
 {
@@ -14,6 +13,18 @@ namespace PaymentHub.Persistence.Configurations
             builder.Property(b => b.Id).HasColumnName("id").HasMaxLength(40);
             builder.Property(b => b.CreatedAt).HasColumnName("created_at");
             builder.Property(b => b.UpdatedAt).HasColumnName("updated_at");
+
+            // Approval status, stored as text like the processing status.
+            builder.Property(b => b.AuthorizationStatus)
+                .HasColumnName("authorization_status")
+                .HasConversion<string>()
+                .HasMaxLength(32);
+
+            // Who uploaded the batch, and who approved or rejected it.
+            builder.Property(b => b.SubmittedBy).HasColumnName("submitted_by").HasMaxLength(64);
+            builder.Property(b => b.DecidedBy).HasColumnName("decided_by").HasMaxLength(64);
+            builder.Property(b => b.DecidedAt).HasColumnName("decided_at");
+            builder.Property(b => b.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(500);
 
             // Stored as text ("Processing"), not a number, so the table is readable in SQL.
             builder.Property(b => b.Status)

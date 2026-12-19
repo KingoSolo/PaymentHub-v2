@@ -30,6 +30,8 @@ namespace PaymentHub
 
             services.AddBankClient(Configuration);
 
+            services.AddSecurity(Configuration);
+
             services.AddInMemoryCache();
 
             services.AddSwaggerOpenAPI();
@@ -55,6 +57,10 @@ namespace PaymentHub
             log.AddSerilog();
 
             app.UseRouting();
+
+            app.UseAuthentication();
+
+            app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>
             {

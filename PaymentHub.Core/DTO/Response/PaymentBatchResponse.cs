@@ -9,12 +9,14 @@ namespace PaymentHub.Core.DTO.Response
     {
         public string BatchId { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public string AuthorizationStatus { get; set; } = string.Empty;
         public List<PaymentResponse> Payments { get; set; } = new();
 
         public static PaymentBatchResponse From(PaymentBatch batch) => new()
         {
             BatchId = batch.Id,
             Status = batch.Status.ToString(),
+            AuthorizationStatus = batch.AuthorizationStatus.ToString(),
             Payments = batch.Payments.Select(p => new PaymentResponse
             {
                 PaymentId = p.Id,

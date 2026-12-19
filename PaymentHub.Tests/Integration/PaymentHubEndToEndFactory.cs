@@ -30,6 +30,7 @@ public class PaymentHubEndToEndFactory : WebApplicationFactory<Program>
     {
         builder.ConfigureAppConfiguration((_, config) =>
         {
+            config.AddInMemoryCollection(TestSecurity.Settings);
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DBConnectionString"] = _connectionString,

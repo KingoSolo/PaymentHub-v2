@@ -67,6 +67,23 @@ namespace PaymentHub.Infrastructure.Extension
             serviceCollection.AddSwaggerGen(setupAction =>
             {
 
+                setupAction.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Paste the accessToken from POST /api/auth/login (without the word Bearer).",
+                });
+                setupAction.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } },
+                        System.Array.Empty<string>()
+                    }
+                });
+
                 setupAction.SwaggerDoc(
                     "OpenAPISpecification",
                     new OpenApiInfo()

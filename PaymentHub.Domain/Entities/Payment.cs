@@ -26,7 +26,7 @@ namespace PaymentHub.Domain.Entities
         public string BankReference { get; private set; }
         public DateTime? UpdatedAt { get; private set; }
 
-        public bool IsFinished => Status == PaymentStatus.Successful || Status == PaymentStatus.Failed;
+        public bool IsFinished => Status == PaymentStatus.Successful || Status == PaymentStatus.Failed || Status == PaymentStatus.Cancelled;
 
         public override void SetNewId()
         {
@@ -118,6 +118,14 @@ namespace PaymentHub.Domain.Entities
             RequireStatus(PaymentStatus.Processing, "fail");
             Status = PaymentStatus.Failed;
             LastError = error;
+            Touch();
+        }
+
+        // Pending -> Cancelled. The batch was rejected before this payment was ever sent.
+        public void Cancel()
+        {
+            RequireStatus(PaymentStatus.Pending, "cancel");
+            Status = PaymentStatus.Cancelled;
             Touch();
         }
 

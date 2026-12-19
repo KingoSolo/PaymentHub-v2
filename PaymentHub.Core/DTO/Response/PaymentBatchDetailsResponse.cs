@@ -12,6 +12,11 @@ namespace PaymentHub.Core.DTO.Response
     {
         public string BatchId { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public string AuthorizationStatus { get; set; } = string.Empty;
+        public string SubmittedBy { get; set; }
+        public string DecidedBy { get; set; }
+        public DateTime? DecidedAt { get; set; }
+        public string RejectionReason { get; set; }
         public PaymentBatchSummary Summary { get; set; } = new();
         public List<PaymentDetailsResponse> Payments { get; set; } = new();
 
@@ -23,6 +28,11 @@ namespace PaymentHub.Core.DTO.Response
             {
                 BatchId = batch.Id,
                 Status = batch.Status.ToString(),
+                AuthorizationStatus = batch.AuthorizationStatus.ToString(),
+                SubmittedBy = batch.SubmittedBy,
+                DecidedBy = batch.DecidedBy,
+                DecidedAt = batch.DecidedAt,
+                RejectionReason = batch.RejectionReason,
                 Summary = PaymentBatchSummary.From(payments),
                 Payments = payments.Select(PaymentDetailsResponse.From).ToList(),
             };
@@ -37,6 +47,7 @@ namespace PaymentHub.Core.DTO.Response
         public int Processing { get; set; }
         public int Successful { get; set; }
         public int Failed { get; set; }
+        public int Cancelled { get; set; }
 
         public static PaymentBatchSummary From(IReadOnlyCollection<Payment> payments) => new()
         {
@@ -45,6 +56,7 @@ namespace PaymentHub.Core.DTO.Response
             Processing = payments.Count(p => p.Status == PaymentStatus.Processing),
             Successful = payments.Count(p => p.Status == PaymentStatus.Successful),
             Failed = payments.Count(p => p.Status == PaymentStatus.Failed),
+            Cancelled = payments.Count(p => p.Status == PaymentStatus.Cancelled),
         };
     }
 

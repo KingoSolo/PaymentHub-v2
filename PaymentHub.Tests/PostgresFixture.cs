@@ -38,3 +38,4 @@ public class PostgresFixture : IAsyncLifetime
 public class PostgresCollection : ICollectionFixture<PostgresFixture>
 {
 }
+

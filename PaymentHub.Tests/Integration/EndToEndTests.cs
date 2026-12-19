@@ -16,7 +16,8 @@ public class EndToEndTests : IClassFixture<RabbitMqFixture>, IDisposable
     private readonly PostgresFixture _db;
     private readonly MockBankFactory _bank;
     private readonly PaymentHubEndToEndFactory _app;
-    private readonly HttpClient _client;
+    private readonly HttpClient _client;      // signed in as the Initiator
+    private readonly HttpClient _authorizer;  // signed in as the Authorizer, who approves batches
 
     public EndToEndTests(PostgresFixture db, RabbitMqFixture rabbit)
     {
@@ -24,12 +25,17 @@ public class EndToEndTests : IClassFixture<RabbitMqFixture>, IDisposable
         _bank = new MockBankFactory(db.ConnectionString);
         _bank.CreateClient();   // starts the in-memory bank so its handler exists
         _app = new PaymentHubEndToEndFactory(db.ConnectionString, rabbit.Factory, _bank.Server.CreateHandler());
-        _client = _app.CreateClient();
+
+        TestSecurity.SeedUsersAsync(_app.Services).GetAwaiter().GetResult();
+        var anonymous = _app.CreateClient();
+        _client = TestSecurity.WithToken(_app.CreateClient(), TestSecurity.LoginAsync(anonymous, "initiator").GetAwaiter().GetResult());
+        _authorizer = TestSecurity.WithToken(_app.CreateClient(), TestSecurity.LoginAsync(anonymous, "authorizer").GetAwaiter().GetResult());
     }
 
     public void Dispose()
     {
         _client.Dispose();
+        _authorizer.Dispose();
         _app.Dispose();
         _bank.Dispose();
     }
@@ -51,6 +57,10 @@ public class EndToEndTests : IClassFixture<RabbitMqFixture>, IDisposable
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var batchId = (await response.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("data").GetProperty("batchId").GetString();
+
+        // The Authorizer approves the batch. Until then, nothing reaches the broker.
+        var approved = await _authorizer.PostAsync($"/api/payment-batches/{batchId}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
 
         // Nothing else is started by hand. Wait until the whole pipeline has finished.
         var finished = await WaitForAsync(async () => await ReadBatchStatusAsync(batchId!) == BatchStatus.Successful);
@@ -97,6 +107,9 @@ public class EndToEndTests : IClassFixture<RabbitMqFixture>, IDisposable
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var batchId = (await created.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("data").GetProperty("batchId").GetString();
+
+        var approved = await _authorizer.PostAsync($"/api/payment-batches/{batchId}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
 
         // Poll the GET endpoint itself, so the test reads the same data a client would see.
         JsonElement data = default;

@@ -22,6 +22,7 @@ public class PaymentHubApiFactory : WebApplicationFactory<Program>
         // Added as the last configuration layer so it overrides appsettings.json.
         builder.ConfigureAppConfiguration((_, config) =>
         {
+            config.AddInMemoryCollection(TestSecurity.Settings);
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DBConnectionString"] = _connectionString,

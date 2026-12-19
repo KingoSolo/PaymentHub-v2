@@ -7,10 +7,17 @@ namespace PaymentHub.Core.Services
 {
     public interface IPaymentBatchService
     {
-        Task<SubmitPaymentBatchResult> SubmitAsync(CreatePaymentBatchRequest request, CancellationToken cancellationToken = default);
+        // Saves the batch and its payments. Writes no processing outbox rows.
+        Task<SubmitPaymentBatchResult> SubmitAsync(CreatePaymentBatchRequest request, string submittedBy, CancellationToken cancellationToken = default);
 
-        // Reads the batch and its payments as they are stored now. Throws 404 when the batch does not exist.
-        Task<PaymentBatchDetailsResponse> GetAsync(string batchId, CancellationToken cancellationToken = default);
+        // Reads the batch as stored now. Throws 404 when it does not exist or the requester cannot see it.
+        Task<PaymentBatchDetailsResponse> GetAsync(string batchId, string requesterId, bool canSeeAll, CancellationToken cancellationToken = default);
+
+        // AwaitingApproval -> Approved, and the processing outbox rows are written in the same transaction.
+        Task<PaymentBatchDetailsResponse> ApproveAsync(string batchId, string approverId, CancellationToken cancellationToken = default);
+
+        // AwaitingApproval -> Rejected. Cancels the batch's payments.
+        Task<PaymentBatchDetailsResponse> RejectAsync(string batchId, string reason, string approverId, CancellationToken cancellationToken = default);
     }
 
     // Created = true when a new batch was saved; false when an identical earlier batch was returned.

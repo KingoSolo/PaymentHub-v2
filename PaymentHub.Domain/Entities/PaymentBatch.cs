@@ -18,8 +18,17 @@ namespace PaymentHub.Domain.Entities
         {
         }
 
+        // Processing status (what the bank has done). Calculated from the payments.
         public BatchStatus Status { get; private set; }
+
+        // Authorization status (whether an Authorizer has approved it). Changed only by Approve and Reject.
+        public AuthorizationStatus AuthorizationStatus { get; private set; }
+
         public DateTime? UpdatedAt { get; private set; }
+        public string SubmittedBy { get; private set; }
+        public string DecidedBy { get; private set; }
+        public DateTime? DecidedAt { get; private set; }
+        public string RejectionReason { get; private set; }
         public IReadOnlyCollection<Payment> Payments => _payments;
 
         public override void SetNewId()
@@ -27,7 +36,7 @@ namespace PaymentHub.Domain.Entities
             Id = $"BAT_{CoreHelpers.CreateUlid(DateTimeOffset.UtcNow)}";
         }
 
-        public static PaymentBatch Create(IEnumerable<Payment> payments)
+        public static PaymentBatch Create(IEnumerable<Payment> payments, string submittedBy = null)
         {
             var list = payments?.ToList() ?? throw new DomainException("A batch needs payments.");
 
@@ -46,7 +55,13 @@ namespace PaymentHub.Domain.Entities
                 throw new DomainException("Idempotency keys must be unique within a batch.");
             }
 
-            var batch = new PaymentBatch { Status = BatchStatus.Pending };
+            // A new batch is Pending (no payment has been processed) and waits for an Authorizer.
+            var batch = new PaymentBatch
+            {
+                Status = BatchStatus.Pending,
+                AuthorizationStatus = AuthorizationStatus.AwaitingApproval,
+                SubmittedBy = submittedBy,
+            };
             batch.SetNewId();
 
             foreach (var payment in list)
@@ -56,6 +71,55 @@ namespace PaymentHub.Domain.Entities
             }
 
             return batch;
+        }
+
+        // AwaitingApproval -> Approved. The service writes the processing outbox rows in the same transaction.
+        public void Approve(string decidedBy)
+        {
+            RequireAwaitingApproval("approve");
+            if (string.IsNullOrWhiteSpace(decidedBy))
+            {
+                throw new DomainException("An approval needs the Authorizer's identity.");
+            }
+
+            AuthorizationStatus = AuthorizationStatus.Approved;
+            DecidedBy = decidedBy;
+            DecidedAt = DateTime.UtcNow;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        // AwaitingApproval -> Rejected. Every payment is cancelled and the batch is Cancelled, so none can be sent.
+        public void Reject(string reason, string decidedBy)
+        {
+            RequireAwaitingApproval("reject");
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                throw new DomainException("A rejection needs a reason.");
+            }
+            if (string.IsNullOrWhiteSpace(decidedBy))
+            {
+                throw new DomainException("A rejection needs the Authorizer's identity.");
+            }
+
+            foreach (var payment in _payments)
+            {
+                payment.Cancel();
+            }
+
+            AuthorizationStatus = AuthorizationStatus.Rejected;
+            Status = BatchStatus.Cancelled;
+            RejectionReason = reason.Trim();
+            DecidedBy = decidedBy;
+            DecidedAt = DateTime.UtcNow;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        private void RequireAwaitingApproval(string action)
+        {
+            if (AuthorizationStatus != AuthorizationStatus.AwaitingApproval)
+            {
+                throw new DomainException($"Cannot {action} a batch that is {AuthorizationStatus}.");
+            }
         }
 
         // Works out the batch status from its payments. Call after any payment changes state.

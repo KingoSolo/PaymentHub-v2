@@ -28,8 +28,11 @@ namespace PaymentHub.Infrastructure.Processing
         {
             var batch = await db.PaymentBatches
                 .FromSqlInterpolated($"SELECT * FROM payment_hub.payment_batch WHERE id = {batchId} FOR UPDATE")
-                .SingleAsync(cancellationToken);
-            await db.Entry(batch).ReloadAsync(cancellationToken);
+                .SingleOrDefaultAsync(cancellationToken);
+            if (batch is not null)
+            {
+                await db.Entry(batch).ReloadAsync(cancellationToken);
+            }
             return batch;
         }
     }

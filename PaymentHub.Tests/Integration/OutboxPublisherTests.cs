@@ -17,18 +17,37 @@ public class OutboxPublisherTests : IClassFixture<RabbitMqFixture>
         _rabbit = rabbit;
     }
 
-    // Saves one batch and returns its outbox row, the way the ingestion service does.
+    // Submits a batch and approves it through the real service, then returns one of its outbox rows.
+    // Submission alone writes no outbox rows, so approval is what makes the row exist and publishable.
     private async Task<OutboxMessage> SaveOutboxRowAsync()
     {
-        var payment = Payment.Create(Guid.NewGuid().ToString(), 10m, "GBP", "GB29NWBK60161331926819");
-        var batch = PaymentBatch.Create(new[] { payment });
-        var outbox = OutboxMessage.Create(payment.Id, batch.Id, "PaymentSubmitted", "{}");
+        var request = new PaymentHub.Core.DTO.Request.CreatePaymentBatchRequest
+        {
+            Payments = new List<PaymentHub.Core.DTO.Request.PaymentItemRequest>
+            {
+                new()
+                {
+                    IdempotencyKey = Guid.NewGuid().ToString(),
+                    Amount = 10m,
+                    Currency = "GBP",
+                    BeneficiaryAccount = "GB29NWBK60161331926819",
+                },
+            },
+        };
 
-        await using var context = _db.CreateContext();
-        context.PaymentBatches.Add(batch);
-        context.OutboxMessages.Add(outbox);
-        await context.SaveChangesAsync();
-        return outbox;
+        string batchId;
+        await using (var submit = _db.CreateContext())
+        {
+            batchId = (await new PaymentHub.Core.Services.PaymentBatchService(submit).SubmitAsync(request, "initiator-user")).Batch.BatchId;
+        }
+
+        await using (var approve = _db.CreateContext())
+        {
+            await new PaymentHub.Core.Services.PaymentBatchService(approve).ApproveAsync(batchId, "authorizer-user");
+        }
+
+        await using var read = _db.CreateContext();
+        return await read.OutboxMessages.SingleAsync(o => o.BatchId == batchId);
     }
 
     [Fact]
