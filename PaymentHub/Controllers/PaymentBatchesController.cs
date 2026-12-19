@@ -35,5 +35,17 @@ namespace PaymentHub.Controllers
                 ? StatusCode(StatusCodes.Status201Created, body)
                 : Ok(body);
         }
+
+        // 200 OK with the batch and its payments as they are stored now. 404 when no batch has this ID.
+        [HttpGet("{batchId}")]
+        public async Task<IActionResult> Get(string batchId, CancellationToken cancellationToken)
+        {
+            var batch = await _batches.GetAsync(batchId, cancellationToken);
+
+            return Ok(new Response<PaymentBatchDetailsResponse>(batch)
+            {
+                Code = StatusCodes.Status200OK,
+            });
+        }
     }
 }

@@ -74,6 +74,21 @@ namespace PaymentHub.Core.Services
             return new SubmitPaymentBatchResult(PaymentBatchResponse.From(candidate), Created: true);
         }
 
+        public async Task<PaymentBatchDetailsResponse> GetAsync(string batchId, CancellationToken cancellationToken = default)
+        {
+            // Read-only: no transaction, no row locks. AsNoTracking gives the current database state on every call.
+            var batch = await _db.PaymentBatches.AsNoTracking()
+                .Include(b => b.Payments)
+                .FirstOrDefaultAsync(b => b.Id == batchId, cancellationToken);
+
+            if (batch is null)
+            {
+                throw new ApiException("Payment batch not found.", 404, HttpStatusCode.NotFound);
+            }
+
+            return PaymentBatchDetailsResponse.From(batch);
+        }
+
         // Returns null when none of the keys has been used. Returns the stored batch when the request is an exact
         // repeat of it. Throws 409 when some keys were used but the request does not match exactly.
         private async Task<PaymentBatch> FindIdenticalBatchAsync(PaymentBatch candidate, CancellationToken cancellationToken)

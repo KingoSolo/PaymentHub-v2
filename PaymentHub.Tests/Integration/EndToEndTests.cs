@@ -79,6 +79,54 @@ public class EndToEndTests : IClassFixture<RabbitMqFixture>, IDisposable
         Assert.All(outbox, o => Assert.NotNull(o.PublishedAt));
     }
 
+    [Fact]
+    public async Task Get_batch_after_processing_shows_the_persisted_statuses()
+    {
+        var successKey = Guid.NewGuid().ToString();
+        var rejectedKey = Guid.NewGuid().ToString();   // amount ends .99, so MockBank rejects it
+        var body = new
+        {
+            payments = new[]
+            {
+                new { idempotencyKey = successKey, amount = 50.00m, currency = "GBP", beneficiaryAccount = "GB29NWBK60161331926819" },
+                new { idempotencyKey = rejectedKey, amount = 60.99m, currency = "GBP", beneficiaryAccount = "GB29NWBK60161331926819" },
+            },
+        };
+
+        var created = await _client.PostAsJsonAsync("/api/payment-batches", body);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var batchId = (await created.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("data").GetProperty("batchId").GetString();
+
+        // Poll the GET endpoint itself, so the test reads the same data a client would see.
+        JsonElement data = default;
+        var finished = await WaitForAsync(async () =>
+        {
+            var response = await _client.GetAsync($"/api/payment-batches/{batchId}");
+            data = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+            return data.GetProperty("status").GetString() == "PartiallyFailed";
+        });
+        Assert.True(finished, "The batch did not reach PartiallyFailed within 60 seconds.");
+
+        var summary = data.GetProperty("summary");
+        Assert.Equal(2, summary.GetProperty("total").GetInt32());
+        Assert.Equal(1, summary.GetProperty("successful").GetInt32());
+        Assert.Equal(1, summary.GetProperty("failed").GetInt32());
+
+        var payments = data.GetProperty("payments").EnumerateArray()
+            .ToDictionary(p => p.GetProperty("idempotencyKey").GetString()!);
+
+        var succeeded = payments[successKey];
+        Assert.Equal("Successful", succeeded.GetProperty("status").GetString());
+        Assert.Equal(1, succeeded.GetProperty("attempts").GetInt32());
+        Assert.False(string.IsNullOrEmpty(succeeded.GetProperty("bankReference").GetString()));
+
+        var rejected = payments[rejectedKey];
+        Assert.Equal("Failed", rejected.GetProperty("status").GetString());
+        Assert.Equal(1, rejected.GetProperty("attempts").GetInt32());
+        Assert.Equal(JsonValueKind.Null, rejected.GetProperty("bankReference").ValueKind);
+    }
+
     private async Task<BatchStatus> ReadBatchStatusAsync(string batchId)
     {
         await using var context = _db.CreateContext();
